@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GunBound Web</title>
+  <meta name="description" content="เกมปืนใหญ่ผลัดตาสไตล์ GunBound Classic เล่นออนไลน์บนเว็บ">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1226'/%3E%3Ccircle cx='16' cy='20' r='7' fill='%23ffb338'/%3E%3Crect x='16' y='8' width='12' height='5' rx='2' transform='rotate(-30 16 14)' fill='%23ffb338'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- ===== LOGIN ===== -->
+  <section id="s-login" class="screen active">
+    <div class="card login">
+      <h1 class="logo">GUN<span>BOUND</span><small>WEB · Classic</small></h1>
+      <p class="muted">เกมปืนใหญ่ผลัดตา — เล็งมุม ใช้พลัง อ่านลม แล้วยิงให้โดน</p>
+      <label for="name">ชื่อผู้เล่น</label>
+      <input id="name" maxlength="14" autocomplete="off" placeholder="ใส่ชื่อของคุณ" autofocus>
+      <button id="btn-enter" class="primary" disabled>เข้าสู่เกม</button>
+      <p id="conn" class="muted small">กำลังเชื่อมต่อเซิร์ฟเวอร์…</p>
+    </div>
+  </section>
+
+  <!-- ===== LOBBY ===== -->
+  <section id="s-lobby" class="screen">
+    <header class="bar">
+      <h2 class="logo sm">GUN<span>BOUND</span></h2>
+      <span class="muted">ผู้เล่น: <b id="lobby-name"></b></span>
+    </header>
+    <div class="grid2">
+      <div class="card">
+        <div class="row between">
+          <h3>ห้องออนไลน์</h3>
+          <button id="btn-refresh" class="ghost small">รีเฟรช</button>
+        </div>
+        <ul id="room-list" class="list"></ul>
+        <p id="room-empty" class="muted center">ยังไม่มีห้อง — สร้างห้องแรกเลย!</p>
+      </div>
+      <div class="card">
+        <h3>เริ่มเล่น</h3>
+        <button id="btn-practice" class="primary big">⚔ ฝึกซ้อมกับบอท</button>
+        <p class="muted small">สร้างห้องพร้อมบอท 1 ตัว เล่นคนเดียวได้ทันที</p>
+        <hr>
+        <label for="room-name">สร้างห้องออนไลน์</label>
+        <input id="room-name" maxlength="24" placeholder="ชื่อห้อง" autocomplete="off">
+        <label for="room-max">จำนวนผู้เล่นสูงสุด</label>
+        <select id="room-max">
+          <option value="2">2 (1 vs 1)</option>
+          <option value="4" selected>4 (2 vs 2)</option>
+          <option value="6">6 (3 vs 3)</option>
+          <option value="8">8 (4 vs 4)</option>
+        </select>
+        <button id="btn-create" class="secondary">สร้างห้อง</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ROOM ===== -->
+  <section id="s-room" class="screen">
+    <header class="bar">
+      <h2 id="room-title"></h2>
+      <div class="row">
+        <button id="btn-add-bot" class="ghost small">+ เพิ่มบอท</button>
+        <button id="btn-leave" class="ghost small">ออกจากห้อง</button>
+      </div>
+    </header>
+    <div class="grid3">
+      <div class="card">
+        <h3>ผู้เล่น</h3>
+        <div class="teams">
+          <div><h4 class="team-a">ทีม A</h4><ul id="team-a" class="list"></ul></div>
+          <div><h4 class="team-b">ทีม B</h4><ul id="team-b" class="list"></ul></div>
+        </div>
+        <button id="btn-start" class="primary big" disabled>เริ่มเกม</button>
+        <p id="start-hint" class="muted small center"></p>
+      </div>
+      <div class="card">
+        <h3>เลือก Mobile</h3>
+        <div id="mobile-grid" class="mobile-grid"></div>
+      </div>
+      <div class="card chat-card">
+        <h3>แชท</h3>
+        <div id="room-chat" class="chat-log" aria-live="polite"></div>
+        <form id="room-chat-form" class="row"><input id="room-chat-input" maxlength="120" placeholder="พิมพ์ข้อความ…" autocomplete="off"><button class="secondary small">ส่ง</button></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== GAME ===== -->
+  <section id="s-game" class="screen">
+    <div id="stage">
+      <canvas id="cv" width="1600" height="720"></canvas>
+
+      <div id="hud-top">
+        <div id="cards-a" class="cards"></div>
+        <div id="center-hud">
+          <div id="wind"><span id="wind-label">ลม</span><div class="wind-bar"><i id="wind-fill"></i></div><b id="wind-val">0</b></div>
+          <div id="timer">25</div>
+        </div>
+        <div id="cards-b" class="cards right"></div>
+      </div>
+
+      <aside id="queue"><h5>ลำดับตา</h5><ol id="queue-list"></ol></aside>
+      <div id="banner" aria-live="assertive"></div>
+
+      <div id="hud-bottom">
+        <div id="shots">
+          <button data-shot="0" class="shot"><kbd>1</kbd><span class="s-name">Shot 1</span><small class="s-dmg"></small></button>
+          <button data-shot="1" class="shot"><kbd>2</kbd><span class="s-name">Shot 2</span><small class="s-dmg"></small></button>
+          <button data-shot="2" class="shot ss"><kbd>3</kbd><span class="s-name">SS</span><small class="s-dmg"></small><i class="ss-fill"></i></button>
+        </div>
+        <div id="gauge-wrap">
+          <div class="readout"><span>มุม <b id="angle-val">45</b>°</span><span>พลัง <b id="power-val">0</b></span><span>เดิน <b id="stam-val">0</b></span></div>
+          <div id="gauge"><i id="gauge-fill"></i></div>
+          <div class="hint">←/→ เดิน · ↑/↓ มุม · ค้าง <kbd>Space</kbd> ชาร์จ ปล่อยเพื่อยิง · <kbd>Q</kbd> Dual · <kbd>E</kbd> Heal</div>
+        </div>
+        <div id="items">
+          <button id="item-dual" class="item"><kbd>Q</kbd> Dual <b>1</b></button>
+          <button id="item-heal" class="item"><kbd>E</kbd> Heal <b>1</b></button>
+          <button id="btn-mute" class="item" title="เปิด/ปิดเสียง">🔊</button>
+        </div>
+      </div>
+
+      <div id="gamechat">
+        <div id="game-chat-log" class="chat-log"></div>
+        <input id="game-chat-input" maxlength="120" placeholder="Enter เพื่อแชท" autocomplete="off">
+      </div>
+
+      <div id="touch" hidden>
+        <div class="pad l"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div>
+        <div class="pad m"><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button></div>
+        <button id="touch-fire" data-key=" ">FIRE</button>
+      </div>
+
+      <div id="result" hidden>
+        <div class="card">
+          <h2 id="result-title"></h2>
+          <p id="result-sub" class="muted"></p>
+          <button id="btn-back" class="primary">กลับไปห้อง</button>
+        </div>
+      </div>
+    </div>
+    <div id="rotate-hint">โปรดหมุนหน้าจอเป็นแนวนอนเพื่อเล่น ↻</div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="/shared/game.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "gunbound-web",
+  "version": "0.1.0",
+  "description": "GunBound Classic-style turn-based artillery game for the browser, with online rooms",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}
