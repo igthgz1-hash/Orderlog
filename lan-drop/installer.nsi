@@ -33,9 +33,24 @@ Section "Run"
 
   StrCpy $2 "$LOCALAPPDATA\LanDrop"
 
-  ; Fast path: already set up on this PC (from a previous run) — skip
-  ; straight to launching, no need to re-run pip/firewall/shortcut steps.
-  IfFileExists "$2\.venv\Scripts\python.exe" already_installed check_python
+  ; Always stage this build's app files into a temp folder first. They get
+  ; used below either by the full install.ps1 (first time on this PC) or
+  ; to just refresh the already-installed copy's files (every other time)
+  ; -- so re-running this .exe after downloading a newer build picks up
+  ; the update immediately, even on a PC that already has it installed.
+  SetOutPath "$INSTDIR"
+  File "server.py"
+  File "requirements.txt"
+  File "drive_backup.py"
+  File "requirements-drive.txt"
+  File "install.ps1"
+  File "..\LICENSE"
+  SetOutPath "$TEMP"
+
+  ; Fast path: already set up on this PC (from a previous run) — skip the
+  ; slow pip/firewall/shortcut steps, but still refresh the app's own
+  ; source files (see refresh_and_launch below).
+  IfFileExists "$2\.venv\Scripts\python.exe" refresh_and_launch check_python
 
   check_python:
     ; Python itself isn't bundled inside this .exe (this build environment's
@@ -84,14 +99,6 @@ Section "Run"
 
   do_install:
     DetailPrint "First time on this PC — running one-time setup..."
-    SetOutPath "$INSTDIR"
-    File "server.py"
-    File "requirements.txt"
-    File "drive_backup.py"
-    File "requirements-drive.txt"
-    File "install.ps1"
-    File "..\LICENSE"
-
     nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\install.ps1"'
     Pop $0
 
@@ -104,8 +111,16 @@ Section "Run"
     ${EndIf}
     Goto copy_credentials
 
-  already_installed:
-    DetailPrint "Already set up on this PC — launching..."
+  refresh_and_launch:
+    DetailPrint "Already set up on this PC — refreshing app files, launching..."
+    CopyFiles /SILENT "$INSTDIR\server.py" "$2\server.py"
+    CopyFiles /SILENT "$INSTDIR\drive_backup.py" "$2\drive_backup.py"
+    CopyFiles /SILENT "$INSTDIR\requirements.txt" "$2\requirements.txt"
+    CopyFiles /SILENT "$INSTDIR\requirements-drive.txt" "$2\requirements-drive.txt"
+    CopyFiles /SILENT "$INSTDIR\install.ps1" "$2\install.ps1"
+    CopyFiles /SILENT "$INSTDIR\LICENSE" "$2\LICENSE"
+    SetOutPath "$TEMP"
+    RMDir /r "$INSTDIR"
     Goto copy_credentials
 
   copy_credentials:
