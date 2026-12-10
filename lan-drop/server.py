@@ -236,7 +236,12 @@ def render_file_items(files, downloadable: bool) -> str:
         name_escaped = html.escape(f.name)
         meta = f"{format_size(stat.st_size)} · {format_time(stat.st_mtime)}"
         if downloadable:
-            label = f'<a href="/download/{name_escaped}">{icon} <span class="file-name">{name_escaped}</span></a>'
+            # Percent-encode the href ourselves instead of relying on the
+            # phone's browser to do it: a raw non-ASCII (e.g. Thai) name
+            # embedded directly in the HTML worked on some browsers but
+            # silently failed to navigate at all on iOS Safari.
+            href_name = quote(f.name, safe="")
+            label = f'<a href="/download/{href_name}">{icon} <span class="file-name">{name_escaped}</span></a>'
         else:
             label = f'{icon} <span class="file-name">{name_escaped}</span>'
         items.append(
