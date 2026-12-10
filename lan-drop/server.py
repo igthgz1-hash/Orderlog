@@ -21,7 +21,7 @@ import sys
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 DEFAULT_PORT = 8000
 
@@ -343,7 +343,17 @@ class DropHandler(BaseHTTPRequestHandler):
         # save to Photos in one step). Everything else: force a download so
         # it lands in the phone's Files/Downloads.
         if not content_type.startswith("image/"):
-            self.send_header("Content-Disposition", f'attachment; filename="{safe_name}"')
+            # HTTP headers can only be sent as latin-1, so a filename with
+            # Thai (or any other non-latin-1) characters would crash this
+            # request outright. Send a plain-ASCII fallback for older
+            # clients plus an RFC 5987/6266 filename* for everyone else --
+            # every modern mobile browser understands it and shows the
+            # real name.
+            ascii_fallback = safe_name.encode("ascii", "ignore").decode("ascii").strip() or "download"
+            self.send_header(
+                "Content-Disposition",
+                f"attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{quote(safe_name, safe='')}",
+            )
         self.end_headers()
         self.wfile.write(data)
 
