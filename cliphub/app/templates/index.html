@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>หน้าหลัก</h1>
+
+<div class="card">
+  <h2>1. เชื่อมต่อบัญชี</h2>
+  <table>
+  {% for p, a in accounts.items() %}
+    <tr>
+      <td><b>{{ account_labels[p] }}</b><br>
+        {% if a.connected %}<span class="chip ok">เชื่อมต่อแล้ว</span> <span class="mute">{{ a.label }}</span>
+        {% elif not a.configured %}<span class="chip warn">ยังไม่ได้ใส่ client id/secret ใน .env</span>
+        {% else %}<span class="chip">ยังไม่เชื่อมต่อ</span>{% endif %}
+      </td>
+      <td style="text-align:right;white-space:nowrap">
+        {% if a.connected %}
+          <a class="btn" href="/connect/{{ p }}">เชื่อมต่อใหม่</a>
+          <form method="post" action="/disconnect/{{ p }}" style="display:inline"><button class="danger">ตัดการเชื่อมต่อ</button></form>
+        {% else %}<a class="btn primary" href="/connect/{{ p }}">เชื่อมต่อ</a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </table>
+  {% if meta_pages|length > 1 %}
+  <form method="post" action="/meta/select" class="row" style="margin-top:10px">
+    <span class="mute">Facebook Page ที่ใช้โพสต์:</span>
+    <select name="page_id" style="width:auto">
+      {% for p in meta_pages %}<option value="{{ p.page_id }}" {{ 'selected' if p.page_id == meta_current }}>{{ p.page_name }}{% if p.ig_username %} (IG @{{ p.ig_username }}){% endif %}</option>{% endfor %}
+    </select><button>เปลี่ยน</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>2. โฟลเดอร์ Google Drive และสไตล์แคปชั่น</h2>
+  <form method="post" action="/settings">
+    <label>โฟลเดอร์คลิปบน Drive <span class="mute">(วางลิงก์โฟลเดอร์หรือ ID — ระบบหาในโฟลเดอร์ย่อยให้ด้วย)</span></label>
+    <input type="text" name="drive_folder" value="{{ drive_folder }}" placeholder="https://drive.google.com/drive/folders/xxxxxxxx">
+    <label>ข้อกำหนดสไตล์/โทนของช่อง <span class="mute">(AI จะอ่านก่อนเขียนทุกครั้ง — ตัวสร้างแคปชั่น: {{ provider }})</span></label>
+    <textarea name="style_notes" placeholder="เช่น โทนเป็นกันเอง ใช้คำลงท้ายครับ ไม่ใช้อีโมจิเกิน 2 ตัว ปิดท้ายด้วย 'ติดตามช่อง XXX ได้ที่...'">{{ style_notes }}</textarea>
+    <p><button class="primary">บันทึก</button></p>
+  </form>
+</div>
+
+<div class="card">
+  <h2>กำลังจะโพสต์</h2>
+  {% if upcoming %}
+  <table>
+    {% for j in upcoming %}
+    <tr><td>{{ j.scheduled_at|local }}</td><td>{{ targets[j.target].label }}</td><td>{{ j.name }}</td>
+      <td><span class="chip {{ 'blue' if j.status == 'publishing' else '' }}">{{ 'กำลังโพสต์' if j.status == 'publishing' else 'ตั้งเวลาแล้ว' }}</span></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="mute">ยังไม่มีงานที่ตั้งเวลาไว้ — ไปที่ <a href="/library">คลังคลิป</a> เพื่อเริ่ม</p>{% endif %}
+</div>
+{% endblock %}

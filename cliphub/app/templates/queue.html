@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>คิวโพสต์</h1>
+<div class="card">
+{% if jobs %}
+<table>
+  <tr><th>เวลา</th><th>ปลายทาง / คลิป</th><th>สถานะ</th><th></th></tr>
+  {% for j in jobs %}
+  <tr>
+    <td>{{ j.scheduled_at|local or '-' }}</td>
+    <td><b>{{ targets[j.target].label }}</b><br><a href="/video/{{ j.video_id }}">{{ j.name }}</a>
+      {% if j.title %}<div class="mute">{{ j.title }}</div>{% endif %}</td>
+    <td>
+      {% if j.status == 'done' %}<span class="chip ok">สำเร็จ</span><div class="mute">{{ j.result_url }}</div>
+      {% elif j.status == 'failed' %}<span class="chip bad">ล้มเหลว</span><div class="err">{{ j.error }}</div>
+      {% elif j.status == 'publishing' %}<span class="chip blue">กำลังโพสต์…</span>
+      {% elif j.status == 'scheduled' %}<span class="chip blue">ตั้งเวลาแล้ว</span>
+      {% else %}<span class="chip">ร่าง</span>{% endif %}
+    </td>
+    <td style="white-space:nowrap">
+      {% if j.status == 'failed' %}<form method="post" action="/job/{{ j.id }}/retry" style="display:inline"><button>ลองใหม่</button></form>{% endif %}
+      {% if j.status == 'scheduled' %}<form method="post" action="/job/{{ j.id }}/cancel" style="display:inline"><button>ยกเลิกเวลา</button></form>{% endif %}
+      {% if j.status != 'publishing' %}<form method="post" action="/job/{{ j.id }}/delete" style="display:inline"><button class="danger">ลบ</button></form>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="mute">ยังไม่มีงาน</p>{% endif %}
+</div>
+{% endblock %}

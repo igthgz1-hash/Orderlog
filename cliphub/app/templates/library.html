@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="row"><h1 class="grow">คลังคลิป</h1>
+  <form method="post" action="/sync"><button class="primary">⟳ ซิงก์จาก Google Drive</button></form></div>
+<div class="row" style="margin-bottom:12px">
+  {% for k, l in [('all','ทั้งหมด'),('horizontal','แนวนอน'),('vertical','แนวตั้ง'),('unknown','ยังไม่รู้แนว')] %}
+  <a class="btn {{ 'primary' if show == k }}" href="/library?show={{ k }}">{{ l }}</a>{% endfor %}
+</div>
+<div class="card">
+{% if videos %}
+<table>
+  <tr><th>ชื่อไฟล์</th><th>แนว</th><th>ความยาว</th><th>สถานะ</th></tr>
+  {% for v in videos %}
+  <tr>
+    <td><a href="/video/{{ v.id }}">{{ v.name }}</a></td>
+    <td>{% if v.orientation == 'horizontal' %}<span class="chip blue">▭ แนวนอน</span>{% elif v.orientation == 'vertical' %}<span class="chip blue">▯ แนวตั้ง</span>{% else %}<span class="chip warn">ไม่ทราบ</span>{% endif %}
+      <div class="mute">{{ v.width or '?' }}×{{ v.height or '?' }}</div></td>
+    <td>{% if v.duration_ms %}{{ (v.duration_ms // 60000) }}:{{ '%02d' % ((v.duration_ms // 1000) % 60) }}{% else %}-{% endif %}</td>
+    <td>
+      {% if v.n_done %}<span class="chip ok">โพสต์แล้ว {{ v.n_done }}</span>{% endif %}
+      {% if v.n_sched %}<span class="chip blue">ตั้งเวลา {{ v.n_sched }}</span>{% endif %}
+      {% if v.n_draft %}<span class="chip">ร่าง {{ v.n_draft }}</span>{% endif %}
+      {% if not (v.n_done or v.n_sched or v.n_draft) %}<span class="mute">ยังไม่ได้ทำ</span>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="mute">ยังไม่มีคลิป — ตั้งโฟลเดอร์ Drive ที่หน้าหลัก แล้วกด "ซิงก์จาก Google Drive"</p>{% endif %}
+</div>
+{% endblock %}

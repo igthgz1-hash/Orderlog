@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name }} · ClipHub{% endblock %}
+{% block body %}
+<p class="mute"><a href="/library">← คลังคลิป</a></p>
+<h1>{{ v.name }}</h1>
+<div class="card">
+  <div class="row">
+    <span class="mute">{{ v.width or '?' }}×{{ v.height or '?' }} ·
+      {% if v.duration_ms %}{{ (v.duration_ms // 60000) }}:{{ '%02d' % ((v.duration_ms // 1000) % 60) }} นาที{% else %}ไม่ทราบความยาว{% endif %}</span>
+    <form method="post" action="/video/{{ v.id }}/orientation" class="row" style="margin-left:auto">
+      <span class="mute">แนวคลิป:</span>
+      <select name="orientation" style="width:auto" onchange="this.form.submit()">
+        {% for k, l in [('horizontal','แนวนอน'),('vertical','แนวตั้ง'),('unknown','ไม่ทราบ')] %}<option value="{{ k }}" {{ 'selected' if v.orientation == k }}>{{ l }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+</div>
+
+<form method="post" id="f">
+<div class="card">
+  <h2>ปลายทาง · แคปชั่น · เวลา</h2>
+  {% if v.ai_status == 'running' %}<p class="chip warn">⏳ AI กำลังทำงาน… รีเฟรชหน้านี้อีกครั้งภายหลัง</p>
+  {% elif v.ai_status.startswith('error') %}<p class="err">สร้างแคปชั่นไม่สำเร็จ: {{ v.ai_status[7:] }}</p>{% endif %}
+
+  {% for t, info in targets.items() %}
+  {% set j = jobs[t].edit %}{% set done = jobs[t].done %}
+  <div class="target {{ 'off' if t not in defaults and not j }}">
+    <label style="margin:0;display:flex;gap:8px;align-items:center">
+      <input type="checkbox" name="use_{{ t }}" {{ 'checked' if (j or (t in defaults and not done)) }}> {{ info.label }}
+      {% if done %}<span class="chip ok">โพสต์แล้ว</span> <a class="mute" href="{{ done.result_url }}" target="_blank" rel="noopener">{{ done.result_url[:60] }}</a>{% endif %}
+      {% if j and j.status == 'scheduled' %}<span class="chip blue">ตั้งเวลาไว้ {{ j.scheduled_at|local }}</span>{% endif %}
+      {% if j and j.status == 'failed' %}<span class="chip bad">ล้มเหลว</span>{% endif %}
+    </label>
+    {% if j and j.status == 'failed' %}<div class="err">{{ j.error }}</div>{% endif %}
+    {% if info.has_title %}
+    <label>ชื่อคลิป <span class="mute">(ไม่เกิน {{ info.title_max }})</span></label>
+    <input type="text" name="title_{{ t }}" maxlength="{{ info.title_max }}" value="{{ j.title if j else '' }}">
+    {% endif %}
+    <label>{{ 'คำอธิบาย' if info.has_title else 'แคปชั่น' }} <span class="mute">(ไม่เกิน {{ info.caption_max }})</span></label>
+    <textarea name="caption_{{ t }}" maxlength="{{ info.caption_max }}">{{ j.caption if j else '' }}</textarea>
+    <label>เวลาโพสต์ <span class="mute">(เขียนเป็นเวลา {{ tz }})</span></label>
+    <input type="datetime-local" name="when_{{ t }}" value="{{ j.scheduled_at|local('%Y-%m-%dT%H:%M') if j and j.scheduled_at else '' }}">
+  </div>
+  {% endfor %}
+
+  <div class="row">
+    <button class="primary" name="action" value="schedule" formaction="/video/{{ v.id }}/save">📅 ตั้งเวลาโพสต์</button>
+    <button name="action" value="now" formaction="/video/{{ v.id }}/save" onclick="return confirm('โพสต์ทันทีที่ติ๊กไว้ใช่ไหม?')">▶ โพสต์เลย</button>
+    <button name="action" value="draft" formaction="/video/{{ v.id }}/save">💾 บันทึกร่าง</button>
+    <button formaction="/video/{{ v.id }}/captions" style="margin-left:auto">✨ ให้ AI เขียนแคปชั่นให้ที่ติ๊กไว้</button>
+  </div>
+  <p class="mute">AI จะเขียนทับเฉพาะรายการที่ยังเป็นร่าง/ล้มเหลว ไม่แตะรายการที่ตั้งเวลาไว้แล้ว</p>
+</div>
+</form>
+
+<div class="card">
+  <h2>Transcript (คำพูดในคลิป)</h2>
+  <form method="post" action="/video/{{ v.id }}/transcript">
+    <textarea name="transcript" style="min-height:140px" placeholder="ว่างไว้ได้ — ตอนกด AI เขียนแคปชั่น ระบบจะถอดเสียงให้เอง (ต้องติดตั้ง faster-whisper) หรือจะวางเองก็ได้">{{ v.transcript }}</textarea>
+    <p><button>บันทึก transcript</button></p>
+  </form>
+</div>
+{% endblock %}

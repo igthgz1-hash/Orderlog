@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ClipHub{% endblock %}</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--line:#e3e6ea;--ink:#1d2330;--mute:#6b7280;--brand:#2563eb;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav{max-width:1000px;margin:0 auto;padding:10px 16px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  nav b{margin-right:12px;font-size:17px}
+  nav a{padding:6px 12px;border-radius:8px;color:var(--ink);text-decoration:none}
+  nav a:hover{background:var(--bg)}
+  main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+  h1{font-size:21px;margin:4px 0 14px} h2{font-size:17px;margin:0 0 10px} h3{font-size:15px;margin:0 0 6px}
+  label{display:block;font-weight:600;margin:10px 0 4px}
+  input[type=text],input[type=datetime-local],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+  textarea{min-height:90px;resize:vertical}
+  button,.btn{display:inline-block;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer;color:var(--ink);text-decoration:none}
+  button.primary,.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.danger{color:var(--bad)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1}
+  .mute{color:var(--mute);font-size:13px}
+  .chip{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;background:#eef0f3;color:#444}
+  .chip.ok{background:#dcfce7;color:var(--ok)} .chip.warn{background:#fef3c7;color:var(--warn)} .chip.bad{background:#fee2e2;color:var(--bad)} .chip.blue{background:#dbeafe;color:#1d4ed8}
+  .msg{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:10px 14px;border-radius:10px;margin-bottom:14px}
+  .dry{background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:6px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+  table{width:100%;border-collapse:collapse} td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .target{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .target.off{opacity:.6}
+  .err{color:var(--bad);font-size:13px;word-break:break-word}
+  @media(max-width:640px){td,th{font-size:13px}}
+</style>
+</head>
+<body>
+<header><nav>
+  <b>🎬 ClipHub</b>
+  <a href="/">หน้าหลัก</a><a href="/library">คลังคลิป</a><a href="/queue">คิวโพสต์</a>
+</nav></header>
+<main>
+  {% if dry_run %}<div class="dry">โหมดทดลอง (DRY_RUN=1): ระบบจะ <b>ไม่โพสต์จริง</b> แค่จำลองการโพสต์</div>{% endif %}
+  {% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>
